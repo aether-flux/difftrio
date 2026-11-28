@@ -1,7 +1,9 @@
 use std::collections::BTreeSet;
 
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
+
+const THRESHOLD: f32 = 0.75;
 
 #[derive(Debug, Clone)]
 pub struct State {
@@ -132,24 +134,231 @@ impl State {
             rev2_keys.remove(&key);
         }
 
+        let mut claimed_rev1: Vec<String> = Vec::new();
+        let mut claimed_rev2: Vec<String> = Vec::new();
+        matched_keys = Vec::new();
+        for b_key in &base_keys {
+            let mut entry = MatchEntry::new();
+            let mut global_maxsim = 0f32;
+
+            entry.base(b_key);
+            matched_keys.push(b_key.clone());
+
+            // Handle keys in rev1
+            if rev1_keys.contains(b_key) && !claimed_rev1.contains(b_key) {
+                entry.rev1(b_key);
+                claimed_rev1.push(b_key.to_owned());
+            } else {
+                let mut maxsim = 0f32;
+                let mut maxkey = String::from("");
+
+                for r1_key in &rev1_keys {
+                    if claimed_rev1.contains(&r1_key) {
+                        continue;
+                    }
+
+                    let base_val = self.base.as_object().unwrap().get(b_key);
+                    let rev1_val = self.rev1.as_object().unwrap().get(r1_key);
+
+                    if base_val.is_some() && rev1_val.is_some() {
+                        let sim =
+                            similarity(base_val.unwrap().to_owned(), rev1_val.unwrap().to_owned());
+                        if sim >= maxsim {
+                            maxsim = sim;
+                            maxkey = r1_key.to_owned();
+                        }
+                    }
+                }
+                if maxsim >= THRESHOLD {
+                    entry.rev1(&maxkey);
+                    global_maxsim = global_maxsim.max(maxsim);
+                    claimed_rev1.push(maxkey.to_owned());
+                }
+            }
+
+            // Handle keys in rev2
+            if rev2_keys.contains(b_key) && !claimed_rev2.contains(b_key) {
+                entry.rev2(b_key);
+                claimed_rev2.push(b_key.to_owned());
+            } else {
+                let mut maxsim = 0f32;
+                let mut maxkey = String::from("");
+
+                for r2_key in &rev2_keys {
+                    if claimed_rev2.contains(&r2_key) {
+                        continue;
+                    }
+
+                    let base_val = self.base.as_object().unwrap().get(b_key);
+                    let rev2_val = self.rev2.as_object().unwrap().get(r2_key);
+
+                    if base_val.is_some() && rev2_val.is_some() {
+                        let sim =
+                            similarity(base_val.unwrap().to_owned(), rev2_val.unwrap().to_owned());
+                        if sim >= maxsim {
+                            maxsim = sim;
+                            maxkey = r2_key.to_owned();
+                        }
+                    }
+                }
+                if maxsim >= THRESHOLD {
+                    entry.rev2(&maxkey);
+                    global_maxsim = global_maxsim.max(maxsim);
+                    claimed_rev2.push(maxkey.to_owned());
+                }
+            }
+
+            // Determine MatchKind
+            if entry.rev1_path == Some(b_key.to_owned())
+                && entry.rev2_path == Some(b_key.to_owned())
+            {
+                entry.set_kind(MatchKind::ExactKey);
+            } else if entry.rev1_path.is_some() || entry.rev2_path.is_some() {
+                entry.set_kind(MatchKind::Renamed {
+                    similarity: (global_maxsim * 100f32) as u16,
+                });
+            } else {
+                entry.set_kind(MatchKind::Unmatched);
+            }
+
+            matchlist.push_entry(entry);
+        }
+
+        for key in matched_keys {
+            base_keys.remove(&key);
+        }
+        for key in claimed_rev1 {
+            rev1_keys.remove(&key);
+        }
+        for key in claimed_rev2 {
+            rev2_keys.remove(&key);
+        }
+
+        // Handle remaining rev1 and rev2 keys
+        if !rev1_keys.is_empty() {
+            for r1_key in rev1_keys {
+                let mut entry = MatchEntry::new();
+                entry.rev1(&r1_key);
+                entry.set_kind(MatchKind::Unmatched);
+                matchlist.push_entry(entry);
+            }
+        }
+
+        if !rev2_keys.is_empty() {
+            for r2_key in rev2_keys {
+                let mut entry = MatchEntry::new();
+                entry.rev2(&r2_key);
+                entry.set_kind(MatchKind::Unmatched);
+                matchlist.push_entry(entry);
+            }
+        }
+
         matchlist
     }
 }
 
 fn similarity(v1: Value, v2: Value) -> f32 {
-    if v1.is_array() && v2.is_array() {
-        let v1_arr: BTreeSet<Value> = BTreeSet::from(v1.as_array().unwrap());
-        let v2_arr: BTreeSet<Value> = BTreeSet::from(v2.as_array().unwrap());
-        let maxarr = if v1_arr.len() > v2_arr.len() {
-            v1_arr
-        } else {
-            v2_arr
-        };
+    let mut score: f32 = 0f32;
 
-        for i in maxarr {
-            // TODO
+    if v1.is_array() && v2.is_array() {
+        let v1_arr = v1.as_array().unwrap();
+        let v2_arr = v2.as_array().unwrap();
+        score = jaccard_array(v1_arr, v2_arr);
+    } else if v1.is_object() && v2.is_object() {
+        let v1_obj = v1.as_object().unwrap();
+        let v2_obj = v2.as_object().unwrap();
+
+        let v1_arr = flatten_obj(v1_obj);
+        let v2_arr = flatten_obj(v2_obj);
+        score = jaccard_flatten(&v1_arr, &v2_arr);
+    }
+
+    score
+}
+
+fn jaccard_array(v1: &[Value], v2: &[Value]) -> f32 {
+    let mut set1: Vec<&Value> = Vec::new();
+    for item in v1 {
+        if !set1.contains(&item) {
+            set1.push(item);
         }
     }
 
-    0.0
+    let mut set2: Vec<&Value> = Vec::new();
+    for item in v2 {
+        if !set2.contains(&item) {
+            set2.push(item);
+        }
+    }
+
+    if set1.is_empty() && set2.is_empty() {
+        return 1.0;
+    }
+
+    let (mut inter, mut union) = (0usize, set2.len());
+    for item in &set1 {
+        if set2.contains(item) {
+            inter += 1;
+        } else {
+            union += 1;
+        }
+    }
+
+    if union == 0 {
+        return 0.0;
+    } else {
+        return inter as f32 / union as f32;
+    }
+}
+
+fn flatten_obj(obj: &Map<String, Value>) -> Vec<(String, Value)> {
+    let mut entries: Vec<(String, Value)> = Vec::new();
+
+    for (k, v) in obj {
+        match v {
+            Value::Object(nested) => {
+                for (f_key, f_val) in flatten_obj(nested) {
+                    entries.push((format!("{k}.{f_key}"), f_val));
+                }
+            }
+            _ => entries.push((k.clone(), v.clone())),
+        }
+    }
+
+    entries
+}
+
+fn jaccard_flatten(v1: &Vec<(String, Value)>, v2: &Vec<(String, Value)>) -> f32 {
+    let mut set1: Vec<&(String, Value)> = Vec::new();
+    for item in v1 {
+        if !set1.contains(&item) {
+            set1.push(item);
+        }
+    }
+
+    let mut set2: Vec<&(String, Value)> = Vec::new();
+    for item in v2 {
+        if !set2.contains(&item) {
+            set2.push(item);
+        }
+    }
+
+    if set1.is_empty() && set2.is_empty() {
+        return 1.0;
+    }
+
+    let (mut inter, mut union) = (0usize, set2.len());
+    for item in &set1 {
+        if set2.contains(item) {
+            inter += 1;
+        } else {
+            union += 1;
+        }
+    }
+
+    if union == 0 {
+        return 0.0;
+    } else {
+        return inter as f32 / union as f32;
+    }
 }
