@@ -14,6 +14,10 @@ fn main() -> anyhow::Result<()> {
             "more": 24,
         }),
         "arr1": json!([5, 7, 9]),
+        "user": {
+            "name": "A",
+            "role": "dev",
+        },
     });
     let rev1 = json!({
         "txt": "Hello rev1",
@@ -21,6 +25,10 @@ fn main() -> anyhow::Result<()> {
             "more": 24,
         }),
         "arr1": json!([5, 7, 9]),
+        "user": {
+            "name": "B",
+            "role": "dev",
+        },
     });
     let rev2 = json!({
         "txt": "Hello rev2",
@@ -28,6 +36,10 @@ fn main() -> anyhow::Result<()> {
             "more": 25,
         }),
         "arr2": json!([5, 7, 9]),
+        "user": {
+            "name": "A",
+            "role": "lead",
+        },
     });
 
     let state = State::new(base, rev1, rev2)?;
