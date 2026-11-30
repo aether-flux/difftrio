@@ -2,9 +2,9 @@
 
 use serde_json::json;
 
-use crate::diff::State;
+use crate::matcher::State;
 
-mod diff;
+mod matcher;
 mod types;
 
 fn main() -> anyhow::Result<()> {
