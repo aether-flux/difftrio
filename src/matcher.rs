@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use serde::Serialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 type Obj = Map<String, Value>;
 type Keys = [Option<String>; 3];
@@ -10,9 +10,9 @@ const THRESHOLD: f32 = 0.75;
 
 #[derive(Debug, Clone)]
 pub struct State {
-    base: Value,
-    rev1: Value,
-    rev2: Value,
+    pub base: Value,
+    pub rev1: Value,
+    pub rev2: Value,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,46 +36,9 @@ pub struct MatchEntry {
     pub kind: MatchKind,
 }
 
-impl MatchEntry {
-    pub fn new() -> Self {
-        Self {
-            base_path: None,
-            rev1_path: None,
-            rev2_path: None,
-            kind: MatchKind::Unmatched,
-        }
-    }
-
-    pub fn base(&mut self, key: &String) {
-        self.base_path = Some(key.to_owned());
-    }
-
-    pub fn rev1(&mut self, key: &String) {
-        self.rev1_path = Some(key.to_owned());
-    }
-
-    pub fn rev2(&mut self, key: &String) {
-        self.rev2_path = Some(key.to_owned());
-    }
-
-    pub fn set_kind(&mut self, kind: MatchKind) {
-        self.kind = kind;
-    }
-}
-
 #[derive(Debug, Clone, Default)]
 pub struct MatchList {
     pub entries: Vec<MatchEntry>,
-}
-
-impl MatchList {
-    pub fn push_entry(&mut self, entry: MatchEntry) {
-        self.entries.push(entry);
-    }
-
-    pub fn push_vec(&mut self, entry_vec: &mut Vec<MatchEntry>) {
-        self.entries.append(entry_vec);
-    }
 }
 
 impl State {
@@ -115,9 +78,6 @@ impl State {
             Some(String::new()),
         ];
         match_objects(objs, &root, 0, &mut matchlist.entries);
-
-        // let mut entry_vec = diff(&self.base, &self.rev1, &self.rev2);
-        // matchlist.push_vec(&mut entry_vec);
 
         matchlist
     }
@@ -253,6 +213,7 @@ fn match_objects(objs: [&Obj; 3], prefix: &Keys, inherited_sim: u16, out: &mut V
         let present = vals.iter().flatten().count();
         let all_objects = vals.iter().flatten().all(|v| v.is_object());
 
+        // if all_objects {
         if present >= 2 && all_objects {
             let sub = [0usize, 1, 2].map(|i| vals[i].and_then(|v| v.as_object()).unwrap_or(&empty));
             let before = out.len();

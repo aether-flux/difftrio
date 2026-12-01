@@ -1,11 +1,9 @@
-#![allow(unused)]
-
 use serde_json::json;
 
-use crate::matcher::State;
+use crate::merger::Merger;
 
 mod matcher;
-mod types;
+mod merger;
 
 fn main() -> anyhow::Result<()> {
     let base = json!({
@@ -17,10 +15,14 @@ fn main() -> anyhow::Result<()> {
         "user": {
             "name": "A",
             "role": "dev",
+            "school": json!({
+                "loc": "SF",
+            }),
         },
+        "v1": json!([1, 2, 3]),
     });
     let rev1 = json!({
-        "txt": "Hello rev1",
+        // "txt": "Hello rev1",
         "obj2": json!({
             "more": 24,
         }),
@@ -28,10 +30,14 @@ fn main() -> anyhow::Result<()> {
         "user": {
             "name": "B",
             "role": "dev",
+            "school": json!({
+                "loc": "UK",
+            }),
         },
+        "v2": json!([1, 2, 3, 4]),
     });
     let rev2 = json!({
-        "txt": "Hello rev2",
+        // "txt": "Hello rev2",
         "obj2": json!({
             "more": 25,
         }),
@@ -39,13 +45,19 @@ fn main() -> anyhow::Result<()> {
         "user": {
             "name": "A",
             "role": "lead",
+            "school": json!({
+                "loc": "IN",
+            }),
         },
+        "v1": json!([1, 2, 3]),
     });
 
-    let state = State::new(base, rev1, rev2)?;
-    let matchlist = state.get_matchlist();
+    let mut merger = Merger::new(base, rev1, rev2)?;
+    let report = merger.merge();
 
-    println!("{:#?}", matchlist);
+    println!("{}", report.status);
+    println!("{}", report.merged);
+    println!("{:#?}", report.conflicts);
 
     Ok(())
 }
