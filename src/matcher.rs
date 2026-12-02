@@ -8,7 +8,7 @@ type Keys = [Option<String>; 3];
 
 const THRESHOLD: f32 = 0.75;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct State {
     pub base: Value,
     pub rev1: Value,
@@ -30,7 +30,7 @@ pub struct MatchEntry {
     pub kind: MatchKind,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MatchList {
     pub entries: Vec<MatchEntry>,
 }
@@ -77,9 +77,21 @@ impl State {
     }
 }
 
+pub(crate) fn escape_segment(segment: &str) -> String {
+    let mut out = String::with_capacity(segment.len());
+    for c in segment.chars() {
+        if c == '\\' || c == '.' {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
 fn join_path(prefix: &str, segment: &str) -> String {
+    let segment = escape_segment(segment);
     if prefix.is_empty() {
-        segment.to_owned()
+        segment
     } else {
         format!("{prefix}.{segment}")
     }

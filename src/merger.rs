@@ -1,7 +1,7 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::matcher::{MatchList, State};
+use crate::matcher::{MatchList, State, escape_segment};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiffState {
@@ -11,7 +11,7 @@ pub enum DiffState {
     Added,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Conflict {
     pub name: String,
     pub base: (String, Value),
@@ -28,14 +28,14 @@ enum Winner {
     Rev2,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MergeReport {
     pub status: bool,
     pub merged: Value,
     pub conflicts: Vec<Conflict>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Merger {
     pub state: State,
     pub matchlist: MatchList,
@@ -131,22 +131,36 @@ impl Merger {
 
 /// Break a path ("user.role") into ordered keys (["user", "role"])
 fn break_path(key_path: Option<String>) -> Vec<String> {
-    if key_path.is_none() {
+    let Some(path) = key_path else {
         return Vec::new();
-    }
+    };
 
-    let key_str = key_path.unwrap();
-    key_str.split('.').map(|s| s.to_string()).collect()
+    let mut keys = Vec::new();
+    let mut cur = String::new();
+    let mut chars = path.chars();
+
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                if let Some(next) = chars.next() {
+                    cur.push(next);
+                }
+            }
+            '.' => keys.push(std::mem::take(&mut cur)),
+            _ => cur.push(c),
+        }
+    }
+    keys.push(cur);
+
+    keys
 }
 
 /// Join a vector of keys into a single path
-fn join_keys(keys: &Vec<String>) -> String {
-    let mut key = String::new();
-    for k in keys {
-        key = format!("{key}.{k}");
-    }
-
-    key.trim_matches('.').to_string()
+fn join_keys(keys: &[String]) -> String {
+    keys.iter()
+        .map(|k| escape_segment(k))
+        .collect::<Vec<_>>()
+        .join(".")
 }
 
 /// Get value from a json object by nested keys

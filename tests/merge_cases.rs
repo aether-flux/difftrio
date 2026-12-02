@@ -225,3 +225,32 @@ fn nested_object_states() {
     assert_eq!(report.status, false);
     assert_eq!(report.conflicts.len(), 1);
 }
+
+#[test]
+fn dotted_key_edit_is_not_lost() {
+    let base = json!({
+        "app.title": "Hello",
+        "keep": 1,
+    });
+    let rev1 = json!({
+        "app.title": "Hello v2",
+        "keep": 1,
+    });
+    let rev2 = json!({
+        "app.title": "Hello",
+        "keep": 1,
+    });
+
+    let mut merger = Merger::new(base, rev1, rev2).expect("failed to create Merger state object");
+    let report = merger.merge();
+
+    assert_eq!(report.conflicts.len(), 0);
+    assert_eq!(
+        report.merged,
+        json!({
+            "app.title": "Hello v2",
+            "keep": 1,
+        })
+    );
+    assert_eq!(report.status, true);
+}
