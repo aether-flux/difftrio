@@ -43,7 +43,7 @@ pub struct Merger {
 
 impl Merger {
     /// Create a new Merger object with three states
-    pub fn new<V>(base: V, rev1: V, rev2: V) -> anyhow::Result<Self>
+    pub fn new<V>(base: V, rev1: V, rev2: V) -> Result<Self, Box<dyn std::error::Error>>
     where
         V: Serialize,
     {

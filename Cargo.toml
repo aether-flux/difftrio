@@ -2,10 +2,16 @@
 name = "difftrio"
 version = "0.1.0"
 edition = "2024"
+description = "Three-way merge for JSON documents with conflict reporting"
+license = "MIT"
+repository = "https://github.com/aether-flux/difftrio"
+readme = "README.md"
+keywords = ["json", "merge", "three-way-merge", "diff", "serde"]
+categories = ["algorithms", "data-structures", "development-tools"]
 
 [dependencies]
 anyhow = "1.0.105"
-serde = { version = "1.0.229", features = ["derive"] }
+serde = "1.0.229"
 serde_json = "1.0.154"
 
 [dev-dependencies]
