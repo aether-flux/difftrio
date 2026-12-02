@@ -1,5 +1,5 @@
 use serde::Serialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use crate::matcher::{MatchList, State};
 
@@ -13,12 +13,12 @@ pub enum DiffState {
 
 #[derive(Debug, Clone)]
 pub struct Conflict {
-    name: String,
-    base: (String, Value),
-    rev1: (String, Value),
-    rev2: (String, Value),
-    base_vs_rev1: DiffState,
-    base_vs_rev2: DiffState,
+    pub name: String,
+    pub base: (String, Value),
+    pub rev1: (String, Value),
+    pub rev2: (String, Value),
+    pub base_vs_rev1: DiffState,
+    pub base_vs_rev2: DiffState,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

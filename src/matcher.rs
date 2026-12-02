@@ -17,21 +17,15 @@ pub struct State {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MatchKind {
-    /// Exact same key/path in all states
     ExactKey,
-    /// Matched by similarity or signature despite key rename
     Renamed { similarity: u16 },
-    /// Present in only one or two states (added/deleted)
     Unmatched,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MatchEntry {
-    /// Logical path in 'base' (e.g. "obj1" or "arr1")
     pub base_path: Option<String>,
-    /// Logical path in 'rev1' (e.g. "obj1" or "arr1")
     pub rev1_path: Option<String>,
-    /// Logical path in 'rev2' (e.g. "obj1" or "arr1")
     pub rev2_path: Option<String>,
     pub kind: MatchKind,
 }
