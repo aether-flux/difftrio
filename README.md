@@ -92,6 +92,7 @@ cargo add difftrio
 
 ```rs
 use difftrio::Merger;
+use serde_json::json;
 
 fn main() {
   let base = json!({
