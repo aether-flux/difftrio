@@ -12,7 +12,6 @@ exclude = [
   "target/",
   "bindings/",
   "benches/",
-  "tests/",
   ".git/",
   ".github/",
   "*.html",
