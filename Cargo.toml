@@ -8,6 +8,16 @@ repository = "https://github.com/aether-flux/difftrio"
 readme = "README.md"
 keywords = ["json", "merge", "three-way-merge", "diff", "serde"]
 categories = ["algorithms", "data-structures", "development-tools"]
+exclude = [
+  "target/",
+  "bindings/",
+  "benches/",
+  "tests/",
+  ".git/",
+  ".github/",
+  "*.html",
+  "*.csv",
+]
 
 [dependencies]
 anyhow = "1.0.105"
