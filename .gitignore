@@ -1,1 +1,4 @@
 /target
+/bindings/js/dist
+/bindings/js/node_modules
+/bindings/js/target

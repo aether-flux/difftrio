@@ -1,0 +1,62 @@
+{
+  "name": "difftrio",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Three-way merge for JSON documents with conflict reporting",
+  "author": "Amartya Chowdhury (aether-flux)",
+  "license": "MIT",
+  "homepage": "https://github.com/aether-flux/difftrio",
+  "bugs": {
+    "url": "https://github.com/aether-flux/difftrio/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aether-flux/difftrio",
+    "directory": "bindings/js"
+  },
+  "keywords": [
+    "difftrio",
+    "three",
+    "three-way",
+    "merge",
+    "diff",
+    "json",
+    "objects",
+    "documents",
+    "state",
+    "distributed",
+    "systems",
+    "conflict",
+    "report",
+    "match"
+  ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "*.node",
+    "index.js",
+    "index.d.ts"
+  ],
+  "scripts": {
+    "build:native": "napi build --platform --release",
+    "build:ts": "tsc",
+    "build": "npm run build:native && npm run build:ts",
+    "test": "node --test test/merge.test.js"
+  },
+  "napi": {
+    "binaryName": "difftrio"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "^3.12.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
