@@ -1,5 +1,8 @@
 # difftrio
 
+[![crates.io](https://img.shields.io/crates/v/difftrio?style=for-the-badge)](https://crates.io/crates/difftrio)
+[![npm](https://img.shields.io/npm/v/difftrio?style=for-the-badge)](https://npmjs.com/package/difftrio)
+
 #### A library to perform three-way merge on JSON objects and reporting conflicts.
 
 # About difftrio
@@ -20,7 +23,7 @@ For certain systems, there can come a need to manage different states and mainta
 The three states may have multiple changes that correspond to each other. At times, the change can rename the key itself, meaning regular key-based matching isn't guranteed to work. So, there needs a way to prepare a list that can contain keys from each state that correspond to each other.
 This is where `MatchList` comes. Its a struct which contains a vector of `MatchEntry`s:
 
-```rs
+```rust
 pub struct MatchEntry {
     pub base_path: Option<String>,
     pub rev1_path: Option<String>,
@@ -90,7 +93,7 @@ cargo add difftrio
 
 ## Quick Example
 
-```rs
+```rust
 use difftrio::Merger;
 use serde_json::json;
 
